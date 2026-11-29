@@ -25,6 +25,7 @@ public:
         }
     }
 
+    // 应用时调用这 3 个函数, thread_ 会启动 threadFunc() 线程异步处理日志缓冲
     void append(const char* logline, int len);
 
     void start(){

@@ -58,7 +58,7 @@ void AsyncLogging::threadFunc(){
         assert(newBuffer2 && newBuffer2->length() == 0);
         assert(buffersToWrite.empty());
 
-        {
+        {   // 把缓冲取出后马上释放锁, 后续再进行处理
             muduo::MutexLockGuard lock(mutex_);
             if (buffers_.empty()){                  // unusual usage!
                 cond_.waitForSeconds(flushInterval_);
@@ -94,6 +94,7 @@ void AsyncLogging::threadFunc(){
             buffersToWrite.resize(2);   // 2 位置之后的内容直接截断
         }
 
+        // 回收缓冲池, 复用 buf(每个4MB), 无需重复 new 
         if (!newBuffer1){
             assert(!buffersToWrite.empty());
             newBuffer1 = std::move(buffersToWrite.back());
