@@ -11,3 +11,5 @@ core
 
 # 第三方工具编译产物（源码保留）
 tools/webbench/webbench
+
+.vscode/
