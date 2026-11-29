@@ -31,6 +31,8 @@ public:
     void start(){
         running_ = true;
         thread_.start();
+        // 保证 threadFunc() 线程启动了再返回
+        // 避免后续的 stop() 过早将 running 置 0
         latch_.wait();
     }
 
