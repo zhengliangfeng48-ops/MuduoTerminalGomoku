@@ -16,13 +16,19 @@ namespace detail{
 // This doesn't detect inherited member functions!
 // http://stackoverflow.com/questions/1966362/sfinae-to-check-for-inherited-member-functions
 /*
-1. has_no_destroy 通过 SFINAE 实现的。has_no_destroy 里两个 test 重载：如果 T 里存在名叫 no_destroy 的成员，无论该成员是函数还是变量，decltype(&C::no_destroy) 都是合法类型，那么第一个重载的返回类型 char 会被选中，sizeof 得 1；如果 T 里不存在该成员，模板参数替换会失败，该重载被剔除（SFINAE），于是走 test(...)，返回 int32_t，sizeof 得 4；value 就是据此判断的。（注意注释里的坑：它不检测继承来的成员。）
+1. has_no_destroy 通过 SFINAE 实现的。has_no_destroy 里两个 test 重载: 
+    如果 T 里存在名叫 no_destroy 的成员, 无论该成员是函数还是变量,
+    decltype(&C::no_destroy) 都是合法类型, 那么第一个重载的返回类型 char 会被选中,
+    sizeof 得 1; 如果 T 里不存在该成员, 模板参数替换会失败, 该重载被剔除(SFINAE),
+    于是走 test(...), 返回 int32_t, sizeof 得 4; (注意 16 行的原文注释: 它不检测继承来的成员)
 
-2. test 只声明、不定义也能用，因为唯一的使用位置是 sizeof(test<T>(0))；它是未求值上下文（unevaluated context），编译器只做类型检查与重载决议，不生成调用、不产生符号，因此不需要函数体。换句话说，这里根本不会真的调用 test。
+2. test 只声明不定义也能用, 因为唯一的使用位置是 sizeof(test<T>(0));
+    它是未求值上下文(unevaluated context), 编译器只做类型检查与重载决议.
 
-3. no_destroy 是使用方自己定义的标记，muduo 不提供。通常写成 static void no_destroy();（只声明即可，同理不会被调用）。它表达“这个单例故意不析构”：init() 里看到 value==true 就不注册 ::atexit(destroy)，于是 new 出来的对象在进程退出时泄漏，借此规避静态销毁顺序问题（别的全局对象析构时可能还要用这个单例）。
-
-4. sizeof() 的算式永远返回类型大小，不管括号里是变量、函数调用还是别的表达式；sizeof 是运算符，其操作数不求值，只推导类型。所以它等于 test<T>(0) 的返回类型大小（1 或 4），而不是“函数占多大”。顺带一提，test<T>(0) 里那个 0 是空指针常量，可以转换到成员指针形参，所以换成一个指针实参也行，选 0 只是省事。
+3. no_destroy 是使用方自己定义的标记, muduo 不提供.
+    通常写成 static void no_destroy(); (只声明即可，同理不会被调用).
+    它表达"这个单例故意不析构": init() 里看到 value==true 就不注册 ::atexit(destroy),
+    于是 new 出来的对象在进程退出时泄漏, 借此规避静态销毁顺序问题(别的全局对象析构时可能还要用这个单例).
 */
 template<typename T>
 struct has_no_destroy{
@@ -30,6 +36,7 @@ struct has_no_destroy{
     // decltype(1.0) b;    // b 的类型是 double
     template <typename C> static char test(decltype(&C::no_destroy));
     template <typename C> static int32_t test(...);
+    // 此处的 sizeof() 返回 sizeof(char)=1 或 sizeof(int32_t)=4
     const static bool value = sizeof(test<T>(0)) == 1;
 };
 
