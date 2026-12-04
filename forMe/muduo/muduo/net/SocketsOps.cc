@@ -46,6 +46,8 @@ void setNonBlockAndCloseOnExec(int sockfd){
 
 }   // namespace 
 
+// static_cast 只有三条合法路径: 同类型, void* 往返, 基类/派生类
+// 故以下的 5 个转换函数都需要先隐式转换为 void* 
 const struct sockaddr* sockets::sockaddr_cast(const struct sockaddr_in6* addr){
     return static_cast<const struct sockaddr*>(implicit_cast<const void*>(addr));
 }

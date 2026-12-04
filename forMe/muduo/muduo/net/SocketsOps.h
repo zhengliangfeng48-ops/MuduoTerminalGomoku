@@ -1,5 +1,10 @@
 // This is an internal header file, you should not include this.
 
+/*      sockaddr_in6 是 muduo 里的通用大缓冲区类型: 
+    ipv4 的 sockaddr_in 只是它前 8 个字节的覆盖视图
+    (static_assert 保证 sin_family/sin_port 偏移 0/2 与 v6 一致)
+    调用点若不知道类型, 使用 ipv4 的 sockaddr_in6 类型总不会丢失数据
+    故此头文件中的 ipv4 和 ipv6 设计不完全对称                      */
 #ifndef MUDUO_NET_SOCKETSOPS_H
 #define MUDUO_NET_SOCKETSOPS_H
 
